@@ -45,21 +45,3 @@ sections:
         override:
           mode: cli_arg
           target: --run_name
-      - key: resume
-        type: bool
-        default: false
-        override:
-          mode: cli_arg
-          target: --resume
-      - key: load_run
-        type: string
-        default: ""
-        override:
-          mode: cli_arg
-          target: --load_run
-      - key: checkpoint
-        type: string
-        default: ""
-        override:
-          mode: cli_arg
-          target: --checkpoint
