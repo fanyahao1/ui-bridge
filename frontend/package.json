@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "vitest --environment jsdom"
   },
   "dependencies": {
     "next": "15.2.0",
@@ -13,8 +14,12 @@
     "react-dom": "19.0.0"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
     "@types/node": "25.3.5",
     "@types/react": "19.2.14",
-    "typescript": "5.9.3"
+    "jsdom": "^28.1.0",
+    "typescript": "5.9.3",
+    "vitest": "^4.0.18"
   }
 }
