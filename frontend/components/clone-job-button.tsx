@@ -2,9 +2,11 @@
 
 import React from 'react'
 
+import { buildApiUrl } from '../lib/api'
+
 export function CloneJobButton({ jobId }: { jobId: string }) {
   async function handleClone() {
-    await fetch(`/api/jobs/${jobId}/clone`, { method: 'POST' })
+    await fetch(buildApiUrl(`/api/jobs/${jobId}/clone`), { method: 'POST' })
   }
 
   return (

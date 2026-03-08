@@ -2,17 +2,17 @@
 
 import React from 'react'
 
-import type { JobMetadata } from '../lib/api'
+import { buildApiUrl, type JobMetadata } from '../lib/api'
 import { CloneJobButton } from './clone-job-button'
 import { LogViewer } from './log-viewer'
 
 export function JobDetail({ job, logs }: { job: JobMetadata; logs: string[] }) {
   async function stopJob() {
-    await fetch(`/api/jobs/${job.job_id}/stop`, { method: 'POST' })
+    await fetch(buildApiUrl(`/api/jobs/${job.job_id}/stop`), { method: 'POST' })
   }
 
   async function killJob() {
-    await fetch(`/api/jobs/${job.job_id}`, { method: 'DELETE' })
+    await fetch(buildApiUrl(`/api/jobs/${job.job_id}`), { method: 'DELETE' })
   }
 
   return (
