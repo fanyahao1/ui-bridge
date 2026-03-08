@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from app.services.runtime_service import RuntimeService
 
 
@@ -5,6 +7,7 @@ def test_runtime_service_writes_launch_artifacts(tmp_path):
     service = RuntimeService(runtime_root=tmp_path)
     job = service.prepare_job(
         task_id='Task-v0',
+        workdir=Path('/tmp/project'),
         command=['python', 'train.py', '--task=Task-v0'],
         env={'CUDA_VISIBLE_DEVICES': '0'},
         override_payload={'runtime': {'seed': 42}},
@@ -13,3 +16,4 @@ def test_runtime_service_writes_launch_artifacts(tmp_path):
     assert (job_dir / 'job.json').exists()
     assert (job_dir / 'launch.sh').exists()
     assert (job_dir / 'command.txt').exists()
+    assert 'cd /tmp/project' in (job_dir / 'launch.sh').read_text()

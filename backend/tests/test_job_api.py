@@ -91,6 +91,20 @@ def test_create_job_returns_created_metadata(client):
     assert tmux.launched
 
 
+def test_create_job_launch_script_uses_manifest_workdir(client):
+    test_client, _, _ = client
+
+    response = test_client.post('/api/jobs', json={
+        'task_id': 'Instinct-Shadowing-WholeBody-Plane-G1-Play-v0',
+        'values': {'runtime.execution.gpu_id': '0'},
+    })
+
+    assert response.status_code == 201
+    body = response.json()
+    launch_script = Path(body['runtime_dir']) / 'launch.sh'
+    assert "cd /home/fan/dev3/project-instinct/InstinctLab" in launch_script.read_text()
+
+
 def test_list_jobs_returns_created_jobs(client):
     test_client, _, _ = client
     create_response = test_client.post('/api/jobs', json={

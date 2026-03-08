@@ -97,6 +97,7 @@ def create_job(
     env = {**task.launch.default_env, **overrides.env}
     job = runtime_service.prepare_job(
         task_id=payload.task_id,
+        workdir=task.launch.workdir,
         command=command,
         env=env,
         override_payload=overrides.temp_file_payload,

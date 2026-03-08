@@ -15,6 +15,7 @@ class RuntimeService:
     def prepare_job(
         self,
         task_id: str,
+        workdir: Path,
         command: list[str],
         env: dict[str, str],
         override_payload: dict,
@@ -31,7 +32,7 @@ class RuntimeService:
         command_file.write_text(" ".join(shlex.quote(part) for part in command))
 
         launch_file = job_dir / "launch.sh"
-        launch_file.write_text(self._build_launch_script(command, env, job_dir / "stdout.log"))
+        launch_file.write_text(self._build_launch_script(workdir, command, env, job_dir / "stdout.log"))
         launch_file.chmod(launch_file.stat().st_mode | 0o111)
 
         job = JobMetadata(
@@ -40,6 +41,7 @@ class RuntimeService:
             status="draft",
             session_name=session_name,
             runtime_dir=job_dir,
+            workdir=Path(workdir),
             command=command,
             env=env,
             override_file=override_file,
@@ -54,13 +56,20 @@ class RuntimeService:
             override_payload = json.loads(source_job.override_file.read_text())
         return self.prepare_job(
             task_id=source_job.task_id,
+            workdir=source_job.workdir,
             command=source_job.command,
             env=source_job.env,
             override_payload=override_payload,
         )
 
-    def _build_launch_script(self, command: list[str], env: dict[str, str], stdout_log: Path) -> str:
+    def _build_launch_script(self, workdir: Path, command: list[str], env: dict[str, str], stdout_log: Path) -> str:
         exports = "\n".join(f"export {key}={shlex.quote(value)}" for key, value in env.items())
         command_str = " ".join(shlex.quote(part) for part in command)
         export_block = f"{exports}\n" if exports else ""
-        return f"#!/usr/bin/env bash\nset -euo pipefail\n{export_block}exec {command_str} >> {shlex.quote(str(stdout_log))} 2>&1\n"
+        return (
+            f"#!/usr/bin/env bash\n"
+            f"set -euo pipefail\n"
+            f"cd {shlex.quote(str(workdir))}\n"
+            f"{export_block}"
+            f"exec {command_str} >> {shlex.quote(str(stdout_log))} 2>&1\n"
+        )

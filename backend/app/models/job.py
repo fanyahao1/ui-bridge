@@ -10,6 +10,7 @@ class JobMetadata(BaseModel):
     status: str
     session_name: str
     runtime_dir: Path
+    workdir: Path
     command: list[str]
     env: dict[str, str] = {}
     override_file: Path | None = None

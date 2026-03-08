@@ -56,6 +56,7 @@ def client(tmp_path):
         status="running",
         session_name="ui-source",
         runtime_dir=tmp_path / "jobs" / "job-123",
+        workdir=Path("/home/fan/dev3/project-instinct/InstinctLab"),
         command=["python", "train.py", "--task=Instinct-Shadowing-WholeBody-Plane-G1-Play-v0", "--seed=42"],
         env={"CUDA_VISIBLE_DEVICES": "0"},
         created_at=datetime.now(timezone.utc),
