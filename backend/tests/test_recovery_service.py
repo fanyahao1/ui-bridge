@@ -29,6 +29,7 @@ def test_recovery_service_marks_running_job_without_session_as_lost(tmp_path):
         status='running',
         session_name='ui-missing',
         runtime_dir=runtime_root / 'jobs' / 'job-1',
+        workdir=Path('/home/fan/dev3/project-instinct/InstinctLab'),
         command=['python', 'train.py'],
         created_at=datetime.now(timezone.utc),
     )
@@ -49,6 +50,7 @@ def test_recovery_service_keeps_running_job_when_session_exists(tmp_path):
         status='running',
         session_name='ui-alive',
         runtime_dir=runtime_root / 'jobs' / 'job-2',
+        workdir=Path('/home/fan/dev3/project-instinct/InstinctLab'),
         command=['python', 'train.py'],
         created_at=datetime.now(timezone.utc),
     )
