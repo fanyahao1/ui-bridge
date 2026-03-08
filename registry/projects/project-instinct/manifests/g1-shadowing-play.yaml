@@ -1,0 +1,24 @@
+version: 1
+project:
+  name: project-instinct
+  root_dir: /home/fan/dev3/project-instinct
+  description: Project Instinct Isaac Lab adapter
+
+task:
+  id: Instinct-Shadowing-WholeBody-Plane-G1-Play-v0
+  label: G1 Shadowing Play
+  description: Launch Project Instinct whole-body G1 shadowing play training.
+
+launch:
+  workdir: /home/fan/dev3/project-instinct/InstinctLab
+  command:
+    - python
+    - scripts/instinct_rl/train.py
+    - --task=Instinct-Shadowing-WholeBody-Plane-G1-Play-v0
+  default_env: {}
+
+runtime:
+  supports_gpu_select: true
+
+editable:
+  schema_file: g1-shadowing-play.schema.yaml

@@ -1,0 +1,65 @@
+version: 1
+sections:
+  - id: runtime.execution
+    label: Runtime
+    fields:
+      - key: gpu_id
+        type: string
+        default: "0"
+        override:
+          mode: env_var
+          target: CUDA_VISIBLE_DEVICES
+      - key: headless
+        type: bool
+        default: true
+        override:
+          mode: cli_arg
+          target: --headless
+      - key: seed
+        type: int
+        default: 42
+        override:
+          mode: cli_arg
+          target: --seed
+      - key: num_envs
+        type: int
+        default: 4096
+        override:
+          mode: cli_arg
+          target: --num_envs
+      - key: max_iterations
+        type: int
+        default: 10000
+        override:
+          mode: cli_arg
+          target: --max_iterations
+      - key: logroot
+        type: path
+        default: /home/fan/dev3/project-instinct/Project_instinct/ui_bridge/runtime/experiments
+        override:
+          mode: cli_arg
+          target: --logroot
+      - key: run_name
+        type: string
+        default: ui-bridge
+        override:
+          mode: cli_arg
+          target: --run_name
+      - key: resume
+        type: bool
+        default: false
+        override:
+          mode: cli_arg
+          target: --resume
+      - key: load_run
+        type: string
+        default: ""
+        override:
+          mode: cli_arg
+          target: --load_run
+      - key: checkpoint
+        type: string
+        default: ""
+        override:
+          mode: cli_arg
+          target: --checkpoint
