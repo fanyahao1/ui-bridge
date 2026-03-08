@@ -1,0 +1,60 @@
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.models.job import JobMetadata
+from app.services.recovery_service import RecoveryService
+
+
+class FakeTmuxService:
+    def __init__(self, existing_sessions: set[str]):
+        self.existing_sessions = existing_sessions
+
+    def session_exists(self, session_name: str) -> bool:
+        return session_name in self.existing_sessions
+
+
+
+def write_job(job_dir: Path, job: JobMetadata) -> None:
+    job_dir.mkdir(parents=True, exist_ok=True)
+    (job_dir / 'job.json').write_text(json.dumps(job.model_dump(mode='json'), indent=2, sort_keys=True))
+
+
+
+def test_recovery_service_marks_running_job_without_session_as_lost(tmp_path):
+    runtime_root = tmp_path
+    job = JobMetadata(
+        job_id='job-1',
+        task_id='Task-v0',
+        status='running',
+        session_name='ui-missing',
+        runtime_dir=runtime_root / 'jobs' / 'job-1',
+        command=['python', 'train.py'],
+        created_at=datetime.now(timezone.utc),
+    )
+    write_job(job.runtime_dir, job)
+
+    service = RecoveryService(runtime_root=runtime_root, tmux_service=FakeTmuxService(existing_sessions=set()))
+    jobs = service.reconcile_jobs()
+
+    assert jobs[0].status == 'lost'
+
+
+
+def test_recovery_service_keeps_running_job_when_session_exists(tmp_path):
+    runtime_root = tmp_path
+    job = JobMetadata(
+        job_id='job-2',
+        task_id='Task-v0',
+        status='running',
+        session_name='ui-alive',
+        runtime_dir=runtime_root / 'jobs' / 'job-2',
+        command=['python', 'train.py'],
+        created_at=datetime.now(timezone.utc),
+    )
+    write_job(job.runtime_dir, job)
+
+    service = RecoveryService(runtime_root=runtime_root, tmux_service=FakeTmuxService(existing_sessions={'ui-alive'}))
+    jobs = service.reconcile_jobs()
+
+    assert jobs[0].status == 'running'
