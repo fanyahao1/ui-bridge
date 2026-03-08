@@ -27,6 +27,23 @@ export type JobMetadata = {
   source_job_id?: string | null
 }
 
+export async function fetchJob(jobId: string): Promise<JobMetadata> {
+  const response = await fetch(buildApiUrl(`/api/jobs/${jobId}`), { cache: 'no-store' })
+  if (!response.ok) {
+    throw new Error('Failed to load job')
+  }
+  return response.json()
+}
+
+export async function fetchJobLogs(jobId: string): Promise<string[]> {
+  const response = await fetch(buildApiUrl(`/api/jobs/${jobId}/logs`), { cache: 'no-store' })
+  if (!response.ok) {
+    throw new Error('Failed to load job logs')
+  }
+  const body = await response.json()
+  return body.lines
+}
+
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000'
 
 export function getApiBaseUrl(): string {
