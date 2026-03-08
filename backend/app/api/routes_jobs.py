@@ -154,3 +154,12 @@ def kill_job(
     job.status = "killed"
     job.ended_at = datetime.now(timezone.utc)
     return _save_job(job).model_dump(mode="json")
+
+
+@router.post("/jobs/{job_id}/clone", status_code=201)
+def clone_job(job_id: str, settings: Settings = Depends(get_settings)) -> dict:
+    runtime_service = RuntimeService(settings.runtime_root)
+    source_job = _load_job(settings.runtime_root, job_id)
+    cloned_job = runtime_service.clone_job(source_job)
+    cloned_job.source_job_id = source_job.job_id
+    return _save_job(cloned_job).model_dump(mode="json")

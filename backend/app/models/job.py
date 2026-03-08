@@ -13,6 +13,7 @@ class JobMetadata(BaseModel):
     command: list[str]
     env: dict[str, str] = {}
     override_file: Path | None = None
+    source_job_id: str | None = None
     created_at: datetime | None = None
     started_at: datetime | None = None
     ended_at: datetime | None = None

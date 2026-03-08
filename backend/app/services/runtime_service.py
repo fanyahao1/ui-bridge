@@ -48,6 +48,17 @@ class RuntimeService:
         (job_dir / "job.json").write_text(json.dumps(job.model_dump(mode="json"), indent=2, sort_keys=True))
         return job
 
+    def clone_job(self, source_job: JobMetadata) -> JobMetadata:
+        override_payload: dict = {}
+        if source_job.override_file and source_job.override_file.exists():
+            override_payload = json.loads(source_job.override_file.read_text())
+        return self.prepare_job(
+            task_id=source_job.task_id,
+            command=source_job.command,
+            env=source_job.env,
+            override_payload=override_payload,
+        )
+
     def _build_launch_script(self, command: list[str], env: dict[str, str], stdout_log: Path) -> str:
         exports = "\n".join(f"export {key}={shlex.quote(value)}" for key, value in env.items())
         command_str = " ".join(shlex.quote(part) for part in command)
