@@ -13,10 +13,13 @@ const sampleJob = {
 
 describe('JobDetail', () => {
   const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })))
+  const alertMock = vi.fn()
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('alert', alertMock)
     fetchMock.mockClear()
+    alertMock.mockClear()
   })
 
   afterEach(() => {
@@ -55,5 +58,27 @@ describe('JobDetail', () => {
       'http://127.0.0.1:8000/api/jobs/job-123/clone',
       { method: 'POST' },
     )
+  })
+
+  it('shows an alert when stop fails', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }))
+
+    render(<JobDetail job={sampleJob} logs={['line1']} />)
+    fireEvent.click(screen.getByRole('button', { name: /stop training/i }))
+
+    await vi.waitFor(() => {
+      expect(alertMock).toHaveBeenCalledWith('Failed to stop job')
+    })
+  })
+
+  it('shows an alert when kill fails', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }))
+
+    render(<JobDetail job={sampleJob} logs={['line1']} />)
+    fireEvent.click(screen.getByRole('button', { name: /force kill/i }))
+
+    await vi.waitFor(() => {
+      expect(alertMock).toHaveBeenCalledWith('Failed to kill job')
+    })
   })
 })

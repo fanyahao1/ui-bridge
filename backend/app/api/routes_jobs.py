@@ -139,6 +139,10 @@ def stop_job(
     tmux_service: TmuxService = Depends(get_tmux_service),
 ) -> dict:
     job = _load_job(settings.runtime_root, job_id)
+    if not tmux_service.session_exists(job.session_name):
+        job.status = "stopped"
+        job.ended_at = job.ended_at or datetime.now(timezone.utc)
+        return _save_job(job).model_dump(mode="json")
     tmux_service.stop_session(job.session_name)
     job.status = "stopping"
     return _save_job(job).model_dump(mode="json")
@@ -151,7 +155,8 @@ def kill_job(
     tmux_service: TmuxService = Depends(get_tmux_service),
 ) -> dict:
     job = _load_job(settings.runtime_root, job_id)
-    tmux_service.kill_session(job.session_name)
+    if tmux_service.session_exists(job.session_name):
+        tmux_service.kill_session(job.session_name)
     job.status = "killed"
     job.ended_at = datetime.now(timezone.utc)
     return _save_job(job).model_dump(mode="json")

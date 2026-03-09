@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 
 
 class LogService:
@@ -10,5 +11,10 @@ class LogService:
             lines = log_file.read_text().splitlines()
             return lines[-limit:]
         if self.tmux_service is not None and session_name is not None:
-            return self.tmux_service.capture_pane(session_name, lines=limit).splitlines()[-limit:]
+            if not self.tmux_service.session_exists(session_name):
+                return []
+            try:
+                return self.tmux_service.capture_pane(session_name, lines=limit).splitlines()[-limit:]
+            except subprocess.CalledProcessError:
+                return []
         return []

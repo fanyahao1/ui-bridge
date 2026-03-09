@@ -8,11 +8,17 @@ import { LogViewer } from './log-viewer'
 
 export function JobDetail({ job, logs }: { job: JobMetadata; logs: string[] }) {
   async function stopJob() {
-    await fetch(buildApiUrl(`/api/jobs/${job.job_id}/stop`), { method: 'POST' })
+    const response = await fetch(buildApiUrl(`/api/jobs/${job.job_id}/stop`), { method: 'POST' })
+    if (!response.ok) {
+      alert('Failed to stop job')
+    }
   }
 
   async function killJob() {
-    await fetch(buildApiUrl(`/api/jobs/${job.job_id}`), { method: 'DELETE' })
+    const response = await fetch(buildApiUrl(`/api/jobs/${job.job_id}`), { method: 'DELETE' })
+    if (!response.ok) {
+      alert('Failed to kill job')
+    }
   }
 
   return (

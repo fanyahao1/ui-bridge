@@ -6,7 +6,10 @@ import { buildApiUrl } from '../lib/api'
 
 export function CloneJobButton({ jobId }: { jobId: string }) {
   async function handleClone() {
-    await fetch(buildApiUrl(`/api/jobs/${jobId}/clone`), { method: 'POST' })
+    const response = await fetch(buildApiUrl(`/api/jobs/${jobId}/clone`), { method: 'POST' })
+    if (!response.ok) {
+      alert('Failed to clone job')
+    }
   }
 
   return (
