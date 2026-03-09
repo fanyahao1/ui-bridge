@@ -1,6 +1,7 @@
 import json
 import os
 import shlex
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,7 +65,9 @@ class RuntimeService:
 
     def _build_launch_script(self, workdir: Path, command: list[str], env: dict[str, str], stdout_log: Path) -> str:
         exports = "\n".join(f"export {key}={shlex.quote(value)}" for key, value in env.items())
-        command_str = " ".join(shlex.quote(part) for part in command)
+        # Replace 'python' with absolute path to ensure it works in tmux
+        resolved_command = [sys.executable if part == "python" else part for part in command]
+        command_str = " ".join(shlex.quote(part) for part in resolved_command)
         export_block = f"{exports}\n" if exports else ""
         return (
             f"#!/usr/bin/env bash\n"

@@ -13,7 +13,7 @@ This document records the current regression and functional test workflow for th
 
 ---
 
-## Current Regression Coverage (Task 1-12)
+## Current Regression Coverage (Task 1-15)
 
 ### Backend - Full Regression Test
 
@@ -24,7 +24,7 @@ cd /home/fan/dev3/project-instinct/Project_instinct/ui_bridge/backend
 .venv/bin/python -m pytest tests/ -v
 ```
 
-**Expected:** 22 passed
+**Expected:** 25 passed
 
 ### Backend - Individual Task Tests
 
@@ -38,6 +38,7 @@ cd /home/fan/dev3/project-instinct/Project_instinct/ui_bridge/backend
 | Task 8 | test_job_api.py | `.venv/bin/python -m pytest tests/test_job_api.py -v` |
 | Task 9 | test_log_service.py, test_recovery_service.py | `.venv/bin/python -m pytest tests/test_log_service.py tests/test_recovery_service.py -v` |
 | Task 10 | test_clone_job_api.py | `.venv/bin/python -m pytest tests/test_clone_job_api.py -v` |
+| Task 13 | test_project_instinct_integration.py | `.venv/bin/python -m pytest tests/test_project_instinct_integration.py -v` |
 
 ### Frontend - Build & Tests
 
@@ -45,7 +46,7 @@ Run from `Project_instinct/ui_bridge/frontend`:
 
 ```bash
 # Unit tests
-npm test -- task-config-form.test.tsx job-detail.test.tsx
+npm test -- lib/api.test.ts components/task-config-form.test.tsx components/job-detail.test.tsx
 
 # Build
 npm run build
@@ -136,12 +137,12 @@ Open browser at http://localhost:3000
 | Task 10 (Clone) | test_clone_job_api.py |
 | Task 11 (Frontend Tasks) | task-config-form.test.tsx, build |
 | Task 12 (Frontend Jobs) | job-detail.test.tsx, build |
+| Task 13 (Integration) | test_project_instinct_integration.py |
+| Task 14 (Frontend-Backend) | api.test.ts, job-detail.test.tsx, build |
+| Task 15 (Manual Validation) | docs/manual-validation.md |
 
 ---
 
-## Planned Expansion (Task 13-15)
+## Manual Validation
 
-When later tasks land, extend this document with:
-- Task 13: End-to-end integration tests
-- Task 14: Backend/frontend together validation
-- Task 15: Manual validation checklist
+See `docs/manual-validation.md` for comprehensive manual testing checklist.

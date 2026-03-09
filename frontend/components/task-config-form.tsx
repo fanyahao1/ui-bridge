@@ -2,10 +2,10 @@
 
 import React, { useMemo, useState } from 'react'
 
-import type { EditableSchema } from '../lib/api'
+import { buildApiUrl, type EditableSchema } from '../lib/api'
 import { RuntimeSummary } from './runtime-summary'
 
-export function TaskConfigForm({ schema }: { schema: EditableSchema }) {
+export function TaskConfigForm({ schema, taskId }: { schema: EditableSchema; taskId: string }) {
   const initialValues = useMemo(
     () =>
       Object.fromEntries(
@@ -16,6 +16,7 @@ export function TaskConfigForm({ schema }: { schema: EditableSchema }) {
     [schema],
   )
   const [values, setValues] = useState<Record<string, string>>(initialValues)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const commandPreview = useMemo(() => {
     const args = Object.entries(values)
@@ -25,8 +26,36 @@ export function TaskConfigForm({ schema }: { schema: EditableSchema }) {
     return `python scripts/instinct_rl/train.py ${args}`.trim()
   }, [values])
 
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (isSubmitting) return
+
+    setIsSubmitting(true)
+    try {
+      const payload = {
+        task_id: taskId,
+        values,
+      }
+      const response = await fetch(buildApiUrl('/api/jobs'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      if (!response.ok) {
+        alert('Failed to start training')
+        return
+      }
+      const job = await response.json()
+      window.location.href = `/jobs/${job.job_id}`
+    } catch {
+      alert('Failed to start training')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
-    <form>
+    <form onSubmit={handleSubmit}>
       {schema.sections.map((section) => (
         <section key={section.id} id={section.id}>
           <h2>{section.label}</h2>
@@ -49,7 +78,9 @@ export function TaskConfigForm({ schema }: { schema: EditableSchema }) {
         </section>
       ))}
       <RuntimeSummary command={commandPreview} />
-      <button type="submit">Start Training</button>
+      <button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? 'Starting...' : 'Start Training'}
+      </button>
     </form>
   )
 }

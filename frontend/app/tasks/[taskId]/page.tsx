@@ -4,13 +4,14 @@ import { fetchTaskSchema } from '../../../lib/api'
 
 export default async function TaskDetailPage({ params }: { params: Promise<{ taskId: string }> }) {
   const { taskId } = await params
-  const schema = await fetchTaskSchema(decodeURIComponent(taskId))
+  const decodedTaskId = decodeURIComponent(taskId)
+  const schema = await fetchTaskSchema(decodedTaskId)
 
   return (
     <main>
-      <h1>{decodeURIComponent(taskId)}</h1>
+      <h1>{decodedTaskId}</h1>
       <ManagerNav schema={schema} />
-      <TaskConfigForm schema={schema} />
+      <TaskConfigForm schema={schema} taskId={decodedTaskId} />
     </main>
   )
 }
