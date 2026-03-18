@@ -1,6 +1,7 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { TaskConfigForm } from './task-config-form'
 
 const sampleSchema = {
@@ -10,21 +11,32 @@ const sampleSchema = {
       id: 'runtime.execution',
       label: 'Runtime',
       fields: [
-        { key: 'gpu_id', type: 'string', default: '0' },
-        { key: 'seed', type: 'int', default: 42 },
+        { key: 'gpu_id', type: 'string', default: '0', override: null },
+        { key: 'seed', type: 'int', default: 42, override: null },
       ],
     },
   ],
 }
 const sampleTaskId = 'Instinct-Shadowing-WholeBody-Plane-G1-Play-v0'
+const sampleTrainingPython = '/opt/instinct/bin/python'
+
+async function flushMicrotasks() {
+  await act(async () => {
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+}
 
 describe('TaskConfigForm', () => {
   let fetchMock: ReturnType<typeof vi.fn>
+  let alertMock: ReturnType<typeof vi.fn>
   let originalLocation: Location
 
   beforeEach(() => {
     fetchMock = vi.fn()
+    alertMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('alert', alertMock)
     originalLocation = window.location
     vi.stubGlobal('window', {
       ...window,
@@ -37,40 +49,36 @@ describe('TaskConfigForm', () => {
   })
 
   it('renders runtime section and launch button', () => {
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
-    expect(screen.getByText('Runtime')).toBeInTheDocument()
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Runtime' })).toBeInTheDocument()
+    expect(screen.getByText(sampleTrainingPython)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /start training/i })).toBeInTheDocument()
   })
 
   it('submits form data to create job on button click', async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ job_id: 'job-123', status: 'running' }), { status: 201 })
-    )
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ job_id: 'job-123', status: 'running' }), { status: 201 }))
 
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
     fireEvent.click(screen.getByRole('button', { name: /start training/i }))
 
-    // Wait for the promise to resolve
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await flushMicrotasks()
 
     expect(fetchMock).toHaveBeenCalledWith(
       'http://127.0.0.1:8000/api/jobs',
       expect.objectContaining({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-      })
+      }),
     )
   })
 
   it('sends correct task_id and values in payload', async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ job_id: 'job-123', status: 'running' }), { status: 201 })
-    )
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ job_id: 'job-123', status: 'running' }), { status: 201 }))
 
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
     fireEvent.click(screen.getByRole('button', { name: /start training/i }))
 
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await flushMicrotasks()
 
     const call = fetchMock.mock.calls[0]
     const payload = JSON.parse(call[1].body)
@@ -83,11 +91,12 @@ describe('TaskConfigForm', () => {
   it('handles fetch error gracefully', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 500 }))
 
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
     fireEvent.click(screen.getByRole('button', { name: /start training/i }))
 
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await flushMicrotasks()
 
     expect(fetchMock).toHaveBeenCalled()
+    expect(alertMock).toHaveBeenCalledWith('Failed to start training')
   })
 })
