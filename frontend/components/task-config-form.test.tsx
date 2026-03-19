@@ -49,16 +49,15 @@ describe('TaskConfigForm', () => {
   })
 
   it('renders runtime section and launch button', () => {
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
     expect(screen.getByRole('heading', { level: 2, name: 'Runtime' })).toBeInTheDocument()
-    expect(screen.getByText(sampleTrainingPython)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /start training/i })).toBeInTheDocument()
   })
 
   it('submits form data to create job on button click', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ job_id: 'job-123', status: 'running' }), { status: 201 }))
 
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
     fireEvent.click(screen.getByRole('button', { name: /start training/i }))
 
     await flushMicrotasks()
@@ -75,7 +74,7 @@ describe('TaskConfigForm', () => {
   it('sends correct task_id and values in payload', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ job_id: 'job-123', status: 'running' }), { status: 201 }))
 
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
     fireEvent.click(screen.getByRole('button', { name: /start training/i }))
 
     await flushMicrotasks()
@@ -91,7 +90,7 @@ describe('TaskConfigForm', () => {
   it('handles fetch error gracefully', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 500 }))
 
-    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} trainingPython={sampleTrainingPython} />)
+    render(<TaskConfigForm schema={sampleSchema} taskId={sampleTaskId} />)
     fireEvent.click(screen.getByRole('button', { name: /start training/i }))
 
     await flushMicrotasks()
