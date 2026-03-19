@@ -79,3 +79,10 @@ export async function fetchJobs(): Promise<JobMetadata[]> {
   const body = await response.json()
   return body.jobs
 }
+
+export async function fetchDeleteJob(jobId: string): Promise<void> {
+  const response = await fetch(buildApiUrl(`/api/jobs/${jobId}`), { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error('Failed to delete job')
+  }
+}

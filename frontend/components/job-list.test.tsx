@@ -1,16 +1,20 @@
 import React from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { JobList } from './job-list'
 
-const { fetchJobsMock } = vi.hoisted(() => ({ fetchJobsMock: vi.fn() }))
+const { fetchJobsMock, fetchDeleteJobMock } = vi.hoisted(() => ({
+  fetchJobsMock: vi.fn(),
+  fetchDeleteJobMock: vi.fn(),
+}))
 
 vi.mock('../lib/api', async () => {
   const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api')
   return {
     ...actual,
     fetchJobs: fetchJobsMock,
+    fetchDeleteJob: fetchDeleteJobMock,
   }
 })
 
@@ -47,15 +51,25 @@ async function advance(ms: number) {
 }
 
 describe('JobList', () => {
+  const confirmMock = vi.fn()
+  const alertMock = vi.fn()
+
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubGlobal('confirm', confirmMock)
+    vi.stubGlobal('alert', alertMock)
     fetchJobsMock.mockReset()
+    fetchDeleteJobMock.mockReset()
+    confirmMock.mockReset()
+    alertMock.mockReset()
     fetchJobsMock.mockResolvedValue(sampleJobs)
+    fetchDeleteJobMock.mockResolvedValue(undefined)
     window.localStorage.clear()
   })
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
@@ -104,5 +118,58 @@ describe('JobList', () => {
 
     await advance(1)
     expect(fetchJobsMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('confirms deletion and refreshes the job list after a successful delete', async () => {
+    confirmMock.mockReturnValue(true)
+    fetchJobsMock.mockResolvedValueOnce(sampleJobs).mockResolvedValueOnce([])
+
+    render(<JobList jobs={sampleJobs} />)
+
+    await flushMicrotasks()
+
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }))
+
+    expect(confirmMock).toHaveBeenCalledWith(
+      'Delete job job-123? This will remove the job from the runtime list.',
+    )
+
+    await waitFor(() => {
+      expect(fetchDeleteJobMock).toHaveBeenCalledWith('job-123')
+    })
+
+    await waitFor(() => {
+      expect(fetchJobsMock).toHaveBeenCalledTimes(2)
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'job-123' })).not.toBeInTheDocument()
+    })
+  })
+
+  it('does not delete when the confirmation dialog is cancelled', async () => {
+    confirmMock.mockReturnValue(false)
+
+    render(<JobList jobs={sampleJobs} />)
+
+    await flushMicrotasks()
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }))
+
+    expect(fetchDeleteJobMock).not.toHaveBeenCalled()
+    expect(fetchJobsMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('alerts when job deletion fails', async () => {
+    confirmMock.mockReturnValue(true)
+    fetchDeleteJobMock.mockRejectedValue(new Error('Failed to delete job'))
+
+    render(<JobList jobs={sampleJobs} />)
+
+    await flushMicrotasks()
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }))
+
+    await waitFor(() => {
+      expect(alertMock).toHaveBeenCalledWith('Failed to delete job')
+    })
   })
 })
