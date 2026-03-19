@@ -1,6 +1,6 @@
 import json
-import os
 import shlex
+import subprocess
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -10,8 +10,9 @@ from app.models.job import JobMetadata
 
 
 class RuntimeService:
-    def __init__(self, runtime_root: Path):
+    def __init__(self, runtime_root: Path, training_python: Path | None = None):
         self.runtime_root = Path(runtime_root)
+        self.training_python = Path(training_python) if training_python is not None else Path(sys.executable)
 
     def prepare_job(
         self,
@@ -65,14 +66,53 @@ class RuntimeService:
 
     def _build_launch_script(self, workdir: Path, command: list[str], env: dict[str, str], stdout_log: Path) -> str:
         exports = "\n".join(f"export {key}={shlex.quote(value)}" for key, value in env.items())
-        # Replace 'python' with absolute path to ensure it works in tmux
-        resolved_command = [sys.executable if part == "python" else part for part in command]
+        resolved_command = [str(self.training_python) if part == "python" else part for part in command]
         command_str = " ".join(shlex.quote(part) for part in resolved_command)
         export_block = f"{exports}\n" if exports else ""
+        isaac_sim_setup_script = self._discover_isaac_sim_setup_script()
+        setup_block = (
+            f"set +u\n"
+            f"source {shlex.quote(str(isaac_sim_setup_script))}\n"
+            f"set -u\n"
+        ) if isaac_sim_setup_script is not None else ""
         return (
             f"#!/usr/bin/env bash\n"
             f"set -euo pipefail\n"
             f"cd {shlex.quote(str(workdir))}\n"
             f"{export_block}"
+            f"{setup_block}"
             f"exec {command_str} >> {shlex.quote(str(stdout_log))} 2>&1\n"
         )
+
+    def _discover_isaac_sim_setup_script(self) -> Path | None:
+        try:
+            discovery = subprocess.run(
+                [
+                    str(self.training_python),
+                    "-c",
+                    (
+                        "from pathlib import Path\n"
+                        "try:\n"
+                        "    import isaaclab\n"
+                        "except ModuleNotFoundError:\n"
+                        "    raise SystemExit(0)\n"
+                        "for parent in Path(isaaclab.__file__).resolve().parents:\n"
+                        "    candidate = parent / '_isaac_sim' / 'setup_conda_env.sh'\n"
+                        "    if candidate.is_file():\n"
+                        "        print(candidate)\n"
+                        "        break\n"
+                    ),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError:
+            return None
+        if discovery.returncode != 0:
+            return None
+        discovered_path = discovery.stdout.strip()
+        if not discovered_path:
+            return None
+        candidate = Path(discovered_path)
+        return candidate if candidate.is_file() else None

@@ -40,7 +40,11 @@ def get_recovery_service(
     settings: Settings = Depends(get_settings),
     tmux_service: TmuxService = Depends(get_tmux_service),
 ) -> RecoveryService:
-    return RecoveryService(runtime_root=settings.runtime_root, tmux_service=tmux_service)
+    return RecoveryService(
+        runtime_root=settings.runtime_root,
+        tmux_service=tmux_service,
+        training_python=settings.training_python,
+    )
 
 
 def _job_file(runtime_root: Path, job_id: str) -> Path:
@@ -70,6 +74,9 @@ def _list_jobs(runtime_root: Path) -> list[JobMetadata]:
     return jobs
 
 
+_TERMINAL_STATUSES = {"stopped", "killed", "lost"}
+
+
 @router.get("/gpus")
 def list_gpus(gpu_service: GpuService = Depends(get_gpu_service)) -> dict[str, list[dict]]:
     return {"gpus": [gpu.model_dump(mode="json") if hasattr(gpu, "model_dump") else gpu for gpu in gpu_service.list_gpus()]}
@@ -84,7 +91,7 @@ def create_job(
     registry = RegistryService(settings)
     schema_service = SchemaService(settings)
     override_service = OverrideService()
-    runtime_service = RuntimeService(settings.runtime_root)
+    runtime_service = RuntimeService(settings.runtime_root, settings.training_python)
 
     try:
         task = registry.get_task(payload.task_id)
@@ -139,12 +146,12 @@ def stop_job(
     tmux_service: TmuxService = Depends(get_tmux_service),
 ) -> dict:
     job = _load_job(settings.runtime_root, job_id)
-    if not tmux_service.session_exists(job.session_name):
-        job.status = "stopped"
-        job.ended_at = job.ended_at or datetime.now(timezone.utc)
-        return _save_job(job).model_dump(mode="json")
-    tmux_service.stop_session(job.session_name)
-    job.status = "stopping"
+    if job.status in _TERMINAL_STATUSES:
+        raise HTTPException(status_code=409, detail=f"Job {job_id} already terminated")
+    if tmux_service.session_exists(job.session_name):
+        tmux_service.stop_session(job.session_name)
+    job.status = "stopped"
+    job.ended_at = job.ended_at or datetime.now(timezone.utc)
     return _save_job(job).model_dump(mode="json")
 
 
@@ -155,16 +162,18 @@ def kill_job(
     tmux_service: TmuxService = Depends(get_tmux_service),
 ) -> dict:
     job = _load_job(settings.runtime_root, job_id)
+    if job.status in _TERMINAL_STATUSES:
+        raise HTTPException(status_code=409, detail=f"Job {job_id} already terminated")
     if tmux_service.session_exists(job.session_name):
         tmux_service.kill_session(job.session_name)
     job.status = "killed"
-    job.ended_at = datetime.now(timezone.utc)
+    job.ended_at = job.ended_at or datetime.now(timezone.utc)
     return _save_job(job).model_dump(mode="json")
 
 
 @router.post("/jobs/{job_id}/clone", status_code=201)
 def clone_job(job_id: str, settings: Settings = Depends(get_settings)) -> dict:
-    runtime_service = RuntimeService(settings.runtime_root)
+    runtime_service = RuntimeService(settings.runtime_root, settings.training_python)
     source_job = _load_job(settings.runtime_root, job_id)
     cloned_job = runtime_service.clone_job(source_job)
     cloned_job.source_job_id = source_job.job_id

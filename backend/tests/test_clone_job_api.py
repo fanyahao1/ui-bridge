@@ -49,6 +49,7 @@ def client(tmp_path):
         registry_root=Path("/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/registry"),
         schemas_root=Path("/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/schemas"),
         runtime_root=tmp_path,
+        training_python=Path('/custom/training/python'),
     )
     job = JobMetadata(
         job_id="job-123",

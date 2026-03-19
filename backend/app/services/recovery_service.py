@@ -3,6 +3,7 @@ import shlex
 from pathlib import Path
 
 from app.models.job import JobMetadata
+from app.services.runtime_service import RuntimeService
 from pydantic import ValidationError
 
 
@@ -11,9 +12,10 @@ DEFAULT_WORKDIR = Path("/home/fan/dev3/project-instinct/InstinctLab")
 
 
 class RecoveryService:
-    def __init__(self, runtime_root: Path, tmux_service):
+    def __init__(self, runtime_root: Path, tmux_service, training_python: Path | None = None):
         self.runtime_root = Path(runtime_root)
         self.tmux_service = tmux_service
+        self.training_python = Path(training_python) if training_python is not None else None
 
     def reconcile_jobs(self) -> list[JobMetadata]:
         jobs: list[JobMetadata] = []
@@ -35,7 +37,7 @@ class RecoveryService:
                 else:
                     raise
             self._repair_launch_script(job)
-            if job.status in {'running', 'launching', 'stopping'} and not self.tmux_service.session_exists(job.session_name):
+            if job.status in {"running", "launching"} and not self.tmux_service.session_exists(job.session_name):
                 job.status = 'lost'
                 job_file.write_text(json.dumps(job.model_dump(mode='json'), indent=2, sort_keys=True))
             jobs.append(job)
@@ -49,15 +51,7 @@ class RecoveryService:
         launch_script = launch_file.read_text()
         if expected_cd in launch_script:
             return
-        exports = "\n".join(f"export {key}={shlex.quote(value)}" for key, value in job.env.items())
-        export_block = f"{exports}\n" if exports else ""
-        command_str = " ".join(shlex.quote(part) for part in job.command)
+        runtime_service = RuntimeService(runtime_root=self.runtime_root, training_python=self.training_python)
         stdout_log = job.runtime_dir / 'stdout.log'
-        launch_file.write_text(
-            "#!/usr/bin/env bash\n"
-            "set -euo pipefail\n"
-            f"{expected_cd}\n"
-            f"{export_block}"
-            f"exec {command_str} >> {shlex.quote(str(stdout_log))} 2>&1\n"
-        )
+        launch_file.write_text(runtime_service._build_launch_script(job.workdir, job.command, job.env, stdout_log))
         launch_file.chmod(launch_file.stat().st_mode | 0o111)

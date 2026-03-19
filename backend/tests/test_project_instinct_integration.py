@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from app.core.settings import Settings
 from app.services.registry_service import RegistryService
 from app.services.schema_service import SchemaService
@@ -9,6 +11,7 @@ def test_project_instinct_manifest_points_to_train_script():
         registry_root="/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/registry",
         schemas_root="/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/schemas",
         runtime_root="/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/runtime",
+        training_python=Path('/usr/bin/python3'),
     )
     service = RegistryService(settings)
 
@@ -23,6 +26,7 @@ def test_project_instinct_schema_exposes_only_safe_v1_runtime_fields():
         registry_root="/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/registry",
         schemas_root="/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/schemas",
         runtime_root="/home/fan/dev3/project-instinct/Project_instinct/ui_bridge/runtime",
+        training_python=Path('/usr/bin/python3'),
     )
     registry = RegistryService(settings)
     schema_service = SchemaService(settings)
