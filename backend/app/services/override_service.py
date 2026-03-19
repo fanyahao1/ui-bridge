@@ -12,7 +12,9 @@ class OverrideBuildResult:
 
 
 class OverrideService:
-    def build(self, manifest: TaskManifest, schema: EditableSchema, values: dict[str, object]) -> OverrideBuildResult:
+    def build(
+        self, manifest: TaskManifest, schema: EditableSchema, values: dict[str, object]
+    ) -> OverrideBuildResult:
         env: dict[str, str] = {}
         cli_args: list[str] = []
         temp_file_payload: dict = {}
@@ -28,8 +30,9 @@ class OverrideService:
                 if field.override.mode == "env_var":
                     env[field.override.target] = str(value)
                 elif field.override.mode == "cli_arg":
-                    if isinstance(value, bool):
-                        if value:
+                    resolved_value = self._resolve_bool(value)
+                    if isinstance(resolved_value, bool):
+                        if resolved_value:
                             cli_args.append(field.override.target)
                     else:
                         cli_args.append(f"{field.override.target}={value}")
@@ -40,7 +43,21 @@ class OverrideService:
         if unknown_keys:
             raise ValueError(f"Unknown override fields: {sorted(unknown_keys)}")
 
-        return OverrideBuildResult(env=env, cli_args=cli_args, temp_file_payload=temp_file_payload)
+        return OverrideBuildResult(
+            env=env, cli_args=cli_args, temp_file_payload=temp_file_payload
+        )
+
+    def _resolve_bool(self, value: object) -> object:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            if value == "":
+                return False
+            if value.lower() == "true":
+                return True
+            if value.lower() == "false":
+                return False
+        return value
 
     def _assign_nested(self, payload: dict, target: str, value: object) -> None:
         parts = target.split(".")
