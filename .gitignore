@@ -1,7 +1,66 @@
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.tox/
+.hypothesis/
+
+# Virtual environments
 .venv/
+venv/
+ENV/
+env/
+
+# Testing
 .pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+
+# Logs
+*.log
+
+# Node
 node_modules/
+
+# Next.js
 .next/
 .worktrees/
+
+# Runtime artifacts
+**/runtime/*
+**/runtime-config.json
+**/backend-*.log
+
+# Temp directories
+.sisyphus/
