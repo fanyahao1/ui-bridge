@@ -134,17 +134,11 @@ describe('JobList', () => {
       'Delete job job-123? This will remove the job from the runtime list.',
     )
 
-    await waitFor(() => {
-      expect(fetchDeleteJobMock).toHaveBeenCalledWith('job-123')
-    })
+    await flushMicrotasks()
 
-    await waitFor(() => {
-      expect(fetchJobsMock).toHaveBeenCalledTimes(2)
-    })
-
-    await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'job-123' })).not.toBeInTheDocument()
-    })
+    expect(fetchDeleteJobMock).toHaveBeenCalledWith('job-123')
+    expect(fetchJobsMock).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('link', { name: 'job-123' })).not.toBeInTheDocument()
   })
 
   it('does not delete when the confirmation dialog is cancelled', async () => {
@@ -166,10 +160,11 @@ describe('JobList', () => {
     render(<JobList jobs={sampleJobs} />)
 
     await flushMicrotasks()
+
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }))
 
-    await waitFor(() => {
-      expect(alertMock).toHaveBeenCalledWith('Failed to delete job')
-    })
+    await flushMicrotasks()
+
+    expect(alertMock).toHaveBeenCalledWith('Failed to delete job')
   })
 })
