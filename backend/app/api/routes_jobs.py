@@ -32,7 +32,9 @@ def get_gpu_service() -> GpuService:
     return GpuService()
 
 
-def get_log_service(tmux_service: TmuxService = Depends(get_tmux_service)) -> LogService:
+def get_log_service(
+    tmux_service: TmuxService = Depends(get_tmux_service),
+) -> LogService:
     return LogService(tmux_service=tmux_service)
 
 
@@ -53,7 +55,9 @@ def _job_file(runtime_root: Path, job_id: str) -> Path:
 
 def _save_job(job: JobMetadata) -> JobMetadata:
     job_file = job.runtime_dir / "job.json"
-    job_file.write_text(json.dumps(job.model_dump(mode="json"), indent=2, sort_keys=True))
+    job_file.write_text(
+        json.dumps(job.model_dump(mode="json"), indent=2, sort_keys=True)
+    )
     return job
 
 
@@ -78,8 +82,15 @@ _TERMINAL_STATUSES = {"stopped", "killed", "lost"}
 
 
 @router.get("/gpus")
-def list_gpus(gpu_service: GpuService = Depends(get_gpu_service)) -> dict[str, list[dict]]:
-    return {"gpus": [gpu.model_dump(mode="json") if hasattr(gpu, "model_dump") else gpu for gpu in gpu_service.list_gpus()]}
+def list_gpus(
+    gpu_service: GpuService = Depends(get_gpu_service),
+) -> dict[str, list[dict]]:
+    return {
+        "gpus": [
+            gpu.model_dump(mode="json") if hasattr(gpu, "model_dump") else gpu
+            for gpu in gpu_service.list_gpus()
+        ]
+    }
 
 
 @router.post("/jobs", status_code=201)
@@ -96,7 +107,9 @@ def create_job(
     try:
         task = registry.get_task(payload.task_id)
     except KeyError as error:
-        raise HTTPException(status_code=404, detail=f"Task {payload.task_id} not found") from error
+        raise HTTPException(
+            status_code=404, detail=f"Task {payload.task_id} not found"
+        ) from error
 
     schema = schema_service.load_from_path(registry.resolve_schema_path(task))
     overrides = override_service.build(task, schema, payload.values)
@@ -121,7 +134,11 @@ def list_jobs(
     recovery_service: RecoveryService = Depends(get_recovery_service),
 ) -> dict[str, list[dict]]:
     recovery_service.reconcile_jobs()
-    return {"jobs": [job.model_dump(mode="json") for job in _list_jobs(settings.runtime_root)]}
+    return {
+        "jobs": [
+            job.model_dump(mode="json") for job in _list_jobs(settings.runtime_root)
+        ]
+    }
 
 
 @router.get("/jobs/{job_id}")
@@ -136,7 +153,11 @@ def get_job_logs(
     log_service: LogService = Depends(get_log_service),
 ) -> dict[str, list[str]]:
     job = _load_job(settings.runtime_root, job_id)
-    return {"lines": log_service.tail(job.runtime_dir / "stdout.log", session_name=job.session_name)}
+    return {
+        "lines": log_service.tail(
+            job.runtime_dir / "stdout.log", session_name=job.session_name
+        )
+    }
 
 
 @router.post("/jobs/{job_id}/stop")
@@ -156,19 +177,24 @@ def stop_job(
 
 
 @router.delete("/jobs/{job_id}")
-def kill_job(
+def delete_job(
     job_id: str,
     settings: Settings = Depends(get_settings),
     tmux_service: TmuxService = Depends(get_tmux_service),
 ) -> dict:
     job = _load_job(settings.runtime_root, job_id)
-    if job.status in _TERMINAL_STATUSES:
-        raise HTTPException(status_code=409, detail=f"Job {job_id} already terminated")
-    if tmux_service.session_exists(job.session_name):
-        tmux_service.kill_session(job.session_name)
-    job.status = "killed"
-    job.ended_at = job.ended_at or datetime.now(timezone.utc)
-    return _save_job(job).model_dump(mode="json")
+    if job.status not in _TERMINAL_STATUSES:
+        if tmux_service.session_exists(job.session_name):
+            tmux_service.kill_session(job.session_name)
+        job.status = "killed"
+        job.ended_at = job.ended_at or datetime.now(timezone.utc)
+        _save_job(job)
+    # Always remove the job directory
+    import shutil
+
+    if job.runtime_dir.exists():
+        shutil.rmtree(job.runtime_dir)
+    return {"deleted": job_id}
 
 
 @router.post("/jobs/{job_id}/clone", status_code=201)
