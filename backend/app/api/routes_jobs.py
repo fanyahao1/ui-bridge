@@ -189,7 +189,7 @@ def delete_job(
         job.status = "killed"
         job.ended_at = job.ended_at or datetime.now(timezone.utc)
         _save_job(job)
-    # Always remove the job directory
+        return job.model_dump(mode="json")
     import shutil
 
     if job.runtime_dir.exists():
